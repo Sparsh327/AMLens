@@ -116,6 +116,8 @@ uv sync
 uv run python scripts/download_data.py
 ./scripts/odbc.sh uv run python scripts/load_mssql.py   # add --rebuild to reload; odbc.sh = macOS OpenSSL fix
 uv run alembic upgrade head
+./scripts/odbc.sh uv run python scripts/run_rules.py --start 2022-09-01 --end 2022-09-10   # rules → alerts
+./scripts/odbc.sh uv run python evals/rules_baseline.py   # rules-only baseline → evals/reports/
 ./scripts/dev.sh                  # API with auto-reload (uvicorn via odbc.sh)
 uv run streamlit run ui/app.py
 uv run pytest
@@ -129,5 +131,11 @@ uv run mypy src
 - [x] IBM AMLworld HI-Small downloaded; explored in a notebook (Track B) → schema in `docs/decisions/0001-warehouse-schema.md`
 - [x] Transactions + accounts loaded into MS SQL (Track A script, Track B schema decisions) → `scripts/load_mssql.py`
 - [ ] Discovery outreach sent to 10+ AML/compliance professionals → `docs/consulting/01-discovery.md`
+
+### Week 1 (9–15 Nov)
+- [x] Rules engine → alerts: R1–R4 in `modules/monitoring/`, `rule_runs` + `alerts` tables (ADR 0002)
+- [x] Fixed time-based splits (`evals/splits.py`) + rules-only baseline report (`evals/reports/2026-11-23-rules-baseline.md`)
+- [ ] XGBoost + MLflow (features, train/val, PR-AUC) vs the rules baseline
+- [ ] CI eval subset (small, fast) that fails the build below threshold
 
 Update this checklist as work completes.
