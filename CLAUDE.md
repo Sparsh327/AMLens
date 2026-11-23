@@ -27,6 +27,8 @@ Sparsh is learning while building. Two tracks:
 
 When unsure which track a task is, ask.
 
+**Study notes (from 2026-11-23):** after each section of work, write or update a notebook (`.ipynb`, markdown cells + small runnable example cells) in `docs/notes/` with every topic as **Simple** (examples, analogies) → **Technical** → **Interview Q&A**. The Q&A should be complete enough that reading it is enough to answer an interviewer. Prefer filled-in skeletons and notes over riddle-style questions. Keep AML domain depth to what's needed and get to the AI parts sooner.
+
 ## 3. Architecture
 - **FastAPI modular monolith**, Python 3.12, async SQLAlchemy 2.0 + asyncpg, Alembic, Pydantic v2, pydantic-settings
 - **Postgres 16 + pgvector:** alerts, cases, RAG index, job queue (`FOR UPDATE SKIP LOCKED`), LangGraph checkpoints
