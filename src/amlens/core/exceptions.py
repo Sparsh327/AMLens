@@ -15,3 +15,7 @@ class DatabaseUnavailableError(AMLensError):
 
 class IngestionError(AMLensError):
     """Source data is malformed or doesn't match what the loader expects."""
+
+
+class MonitoringError(AMLensError):
+    """The rules engine got input it can't evaluate (missing columns, bad date range)."""
