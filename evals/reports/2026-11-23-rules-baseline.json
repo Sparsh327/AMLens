@@ -1,0 +1,361 @@
+{
+  "date": "2026-11-23",
+  "component": "monitoring rules",
+  "rules_version": "rules-v1",
+  "config": {
+    "version": "rules-v1",
+    "fan_out_window_days": 4,
+    "fan_out_min_receivers": 10,
+    "fan_in_window_days": 1,
+    "fan_in_min_senders": 5,
+    "pass_through_window_hours": 48,
+    "pass_through_min_ratio": 0.95,
+    "structuring_currency": "US Dollar",
+    "structuring_low": 9000.0,
+    "structuring_high": 10000.0,
+    "structuring_min_count": 2
+  },
+  "dataset_version": "ibm-amlworld-hi-small (synthetic), warehouse ADR 0001",
+  "splits": {
+    "train": [
+      "2022-09-01",
+      "2022-09-06"
+    ],
+    "validation": [
+      "2022-09-07",
+      "2022-09-08"
+    ],
+    "test": [
+      "2022-09-09",
+      "2022-09-10"
+    ]
+  },
+  "cost": {
+    "llm_usd": 0,
+    "seconds": {
+      "train": 17.1,
+      "validation": 12.2,
+      "test": 9.5
+    }
+  },
+  "metrics": {
+    "train": {
+      "laundering_tx": 2530,
+      "by_rule": [
+        {
+          "rule": "R1_FAN_OUT",
+          "alerts": 2067,
+          "alerts_per_day": 344,
+          "true_alerts": 43,
+          "alert_precision": 0.0208,
+          "laundering_tx_covered": 584,
+          "tx_recall": 0.2308
+        },
+        {
+          "rule": "R2_FAN_IN",
+          "alerts": 4020,
+          "alerts_per_day": 670,
+          "true_alerts": 265,
+          "alert_precision": 0.0659,
+          "laundering_tx_covered": 415,
+          "tx_recall": 0.164
+        },
+        {
+          "rule": "R3_PASS_THROUGH",
+          "alerts": 6794,
+          "alerts_per_day": 1132,
+          "true_alerts": 35,
+          "alert_precision": 0.0052,
+          "laundering_tx_covered": 51,
+          "tx_recall": 0.0202
+        },
+        {
+          "rule": "R4_STRUCTURING",
+          "alerts": 401,
+          "alerts_per_day": 67,
+          "true_alerts": 1,
+          "alert_precision": 0.0025,
+          "laundering_tx_covered": 1,
+          "tx_recall": 0.0004
+        },
+        {
+          "rule": "ALL",
+          "alerts": 13282,
+          "alerts_per_day": 2214,
+          "true_alerts": 344,
+          "alert_precision": 0.0259,
+          "laundering_tx_covered": 1043,
+          "tx_recall": 0.4123
+        }
+      ],
+      "by_typology": [
+        {
+          "typology": "(no pattern)",
+          "laundering_tx": 1218,
+          "covered": 620,
+          "recall": 0.509
+        },
+        {
+          "typology": "SCATTER-GATHER",
+          "laundering_tx": 253,
+          "covered": 152,
+          "recall": 0.601
+        },
+        {
+          "typology": "GATHER-SCATTER",
+          "laundering_tx": 239,
+          "covered": 78,
+          "recall": 0.326
+        },
+        {
+          "typology": "STACK",
+          "laundering_tx": 199,
+          "covered": 12,
+          "recall": 0.06
+        },
+        {
+          "typology": "BIPARTITE",
+          "laundering_tx": 148,
+          "covered": 3,
+          "recall": 0.02
+        },
+        {
+          "typology": "FAN-OUT",
+          "laundering_tx": 147,
+          "covered": 81,
+          "recall": 0.551
+        },
+        {
+          "typology": "FAN-IN",
+          "laundering_tx": 135,
+          "covered": 63,
+          "recall": 0.467
+        },
+        {
+          "typology": "CYCLE",
+          "laundering_tx": 122,
+          "covered": 22,
+          "recall": 0.18
+        },
+        {
+          "typology": "RANDOM",
+          "laundering_tx": 69,
+          "covered": 12,
+          "recall": 0.174
+        }
+      ]
+    },
+    "validation": {
+      "laundering_tx": 1036,
+      "by_rule": [
+        {
+          "rule": "R1_FAN_OUT",
+          "alerts": 581,
+          "alerts_per_day": 290,
+          "true_alerts": 31,
+          "alert_precision": 0.0534,
+          "laundering_tx_covered": 222,
+          "tx_recall": 0.2143
+        },
+        {
+          "rule": "R2_FAN_IN",
+          "alerts": 1250,
+          "alerts_per_day": 625,
+          "true_alerts": 71,
+          "alert_precision": 0.0568,
+          "laundering_tx_covered": 119,
+          "tx_recall": 0.1149
+        },
+        {
+          "rule": "R3_PASS_THROUGH",
+          "alerts": 2592,
+          "alerts_per_day": 1296,
+          "true_alerts": 12,
+          "alert_precision": 0.0046,
+          "laundering_tx_covered": 15,
+          "tx_recall": 0.0145
+        },
+        {
+          "rule": "R4_STRUCTURING",
+          "alerts": 125,
+          "alerts_per_day": 62,
+          "true_alerts": 2,
+          "alert_precision": 0.016,
+          "laundering_tx_covered": 2,
+          "tx_recall": 0.0019
+        },
+        {
+          "rule": "ALL",
+          "alerts": 4548,
+          "alerts_per_day": 2274,
+          "true_alerts": 116,
+          "alert_precision": 0.0255,
+          "laundering_tx_covered": 353,
+          "tx_recall": 0.3407
+        }
+      ],
+      "by_typology": [
+        {
+          "typology": "(no pattern)",
+          "laundering_tx": 379,
+          "covered": 193,
+          "recall": 0.509
+        },
+        {
+          "typology": "STACK",
+          "laundering_tx": 150,
+          "covered": 11,
+          "recall": 0.073
+        },
+        {
+          "typology": "SCATTER-GATHER",
+          "laundering_tx": 134,
+          "covered": 70,
+          "recall": 0.522
+        },
+        {
+          "typology": "GATHER-SCATTER",
+          "laundering_tx": 96,
+          "covered": 23,
+          "recall": 0.24
+        },
+        {
+          "typology": "CYCLE",
+          "laundering_tx": 66,
+          "covered": 0,
+          "recall": 0.0
+        },
+        {
+          "typology": "FAN-OUT",
+          "laundering_tx": 64,
+          "covered": 33,
+          "recall": 0.516
+        },
+        {
+          "typology": "FAN-IN",
+          "laundering_tx": 60,
+          "covered": 20,
+          "recall": 0.333
+        },
+        {
+          "typology": "BIPARTITE",
+          "laundering_tx": 49,
+          "covered": 0,
+          "recall": 0.0
+        },
+        {
+          "typology": "RANDOM",
+          "laundering_tx": 38,
+          "covered": 3,
+          "recall": 0.079
+        }
+      ]
+    },
+    "test": {
+      "laundering_tx": 956,
+      "by_rule": [
+        {
+          "rule": "R1_FAN_OUT",
+          "alerts": 953,
+          "alerts_per_day": 476,
+          "true_alerts": 40,
+          "alert_precision": 0.042,
+          "laundering_tx_covered": 194,
+          "tx_recall": 0.2029
+        },
+        {
+          "rule": "R2_FAN_IN",
+          "alerts": 1489,
+          "alerts_per_day": 744,
+          "true_alerts": 98,
+          "alert_precision": 0.0658,
+          "laundering_tx_covered": 158,
+          "tx_recall": 0.1653
+        },
+        {
+          "rule": "R3_PASS_THROUGH",
+          "alerts": 1480,
+          "alerts_per_day": 740,
+          "true_alerts": 10,
+          "alert_precision": 0.0068,
+          "laundering_tx_covered": 15,
+          "tx_recall": 0.0157
+        },
+        {
+          "rule": "R4_STRUCTURING",
+          "alerts": 116,
+          "alerts_per_day": 58,
+          "true_alerts": 1,
+          "alert_precision": 0.0086,
+          "laundering_tx_covered": 1,
+          "tx_recall": 0.001
+        },
+        {
+          "rule": "ALL",
+          "alerts": 4038,
+          "alerts_per_day": 2019,
+          "true_alerts": 149,
+          "alert_precision": 0.0369,
+          "laundering_tx_covered": 362,
+          "tx_recall": 0.3787
+        }
+      ],
+      "by_typology": [
+        {
+          "typology": "(no pattern)",
+          "laundering_tx": 371,
+          "covered": 191,
+          "recall": 0.515
+        },
+        {
+          "typology": "GATHER-SCATTER",
+          "laundering_tx": 127,
+          "covered": 46,
+          "recall": 0.362
+        },
+        {
+          "typology": "SCATTER-GATHER",
+          "laundering_tx": 110,
+          "covered": 63,
+          "recall": 0.573
+        },
+        {
+          "typology": "STACK",
+          "laundering_tx": 84,
+          "covered": 6,
+          "recall": 0.071
+        },
+        {
+          "typology": "FAN-OUT",
+          "laundering_tx": 65,
+          "covered": 24,
+          "recall": 0.369
+        },
+        {
+          "typology": "FAN-IN",
+          "laundering_tx": 57,
+          "covered": 21,
+          "recall": 0.368
+        },
+        {
+          "typology": "CYCLE",
+          "laundering_tx": 55,
+          "covered": 8,
+          "recall": 0.145
+        },
+        {
+          "typology": "BIPARTITE",
+          "laundering_tx": 44,
+          "covered": 3,
+          "recall": 0.068
+        },
+        {
+          "typology": "RANDOM",
+          "laundering_tx": 43,
+          "covered": 0,
+          "recall": 0.0
+        }
+      ]
+    }
+  }
+}
