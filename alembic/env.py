@@ -15,8 +15,8 @@ from alembic import context
 from amlens.core.config import get_settings
 from amlens.core.db import Base
 
-# Import every module's models here so autogenerate can see their tables, e.g.:
-# from amlens.modules.monitoring import models as _monitoring_models
+# Import every module's models here so autogenerate can see their tables.
+from amlens.modules.monitoring import models as _monitoring_models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().postgres_dsn.replace("%", "%%"))
