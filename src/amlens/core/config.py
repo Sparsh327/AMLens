@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     mssql_reader_user: str = "amlens_reader"
     mssql_reader_password: SecretStr = SecretStr("change-me")
 
+    # --- MLflow (experiment tracking + model registry, docker-compose service) ---
+    mlflow_tracking_uri: str = "http://localhost:5001"
+
     # --- Health checks ---
     health_check_timeout_s: float = 3.0
 
