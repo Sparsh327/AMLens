@@ -27,7 +27,7 @@ Sparsh is learning while building. Two tracks:
 
 When unsure which track a task is, ask.
 
-**Study notes (from 2026-11-23):** after each section of work, write or update a notebook (`.ipynb`, markdown cells + small runnable example cells) in `docs/notes/` with every topic as **Simple** (examples, analogies) → **Technical** → **Interview Q&A**. The Q&A should be complete enough that reading it is enough to answer an interviewer. Prefer filled-in skeletons and notes over riddle-style questions. Keep AML domain depth to what's needed and get to the AI parts sooner.
+**Study notes (restructured 2026-12-06):** `docs/notes/` holds short, practical notebooks (`.ipynb`), indexed in `docs/notes/README.md`. Write each note **just before** the build step that needs it, never far ahead. At most ~2,000 words per note, with every note in the same shape: why you need this now → core idea → how it works (just enough) → in AMLens → trade-offs and alternatives → realistic AI Engineer / FDE interview Q&A. No math derivations or research-level detail; Sparsh is an experienced SWE, so never explain basic software concepts. Prefer filled-in skeletons over riddle-style questions. AML domain depth: only what's needed to defend the project (note 01). Old long notes live in `docs/notes/archive/`.
 
 ## 3. Architecture
 - **FastAPI modular monolith**, Python 3.12, async SQLAlchemy 2.0 + asyncpg, Alembic, Pydantic v2, pydantic-settings

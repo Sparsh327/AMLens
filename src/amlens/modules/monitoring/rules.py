@@ -147,8 +147,9 @@ def _fan(
 ) -> list[AlertCandidate]:
     """Distinct counterparties per (account, rolling window). Shared by fan-out and fan-in.
 
-    Rolling window trick (notes 02 §5): copy every transaction into the W windows it belongs
-    to (window end = its day + 0..W-1), then one groupby counts every window at once.
+    Rolling window trick (docs/notes/archive/02-rules-more.ipynb §5): copy every transaction
+    into the W windows it belongs to (window end = its day + 0..W-1), then one groupby counts
+    every window at once.
     """
     base = pd.DataFrame(
         {
