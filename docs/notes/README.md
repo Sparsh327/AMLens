@@ -17,8 +17,8 @@ Each note is written **just before the build step that needs it**, so you only l
 | # | Note | Status |
 |---|---|---|
 | 00 | [Project map](00-project-map.ipynb): flow, layers, what's built, glossary | ✅ |
-| 01 | [AML essentials](01-aml-essentials.ipynb): just enough domain knowledge to defend the project | ✅ |
-| 02 | [ML for AI engineers](02-ml-for-ai-engineers.ipynb): features, leakage, imbalance, metrics, how XGBoost works, serving | ✅ |
+| 01 | [AML essentials](01-aml-essentials.ipynb): just enough domain knowledge to defend the project, plus our rules engine R1–R4 | ✅ |
+| 02 | [ML for AI engineers](02-ml-for-ai-engineers.ipynb): features, how rules feed XGBoost, leakage, imbalance, metrics, how XGBoost works, serving | ✅ |
 | 03 | LLM fundamentals: tokens, embeddings, attention, context, sampling, cost/latency, structured output | with text-to-SQL |
 | 04 | Text-to-SQL + LLM security: guards, prompt injection, least privilege | with text-to-SQL |
 | 05 | Graph databases + text-to-Cypher: Neo4j, multi-hop questions | with the graph tool |
