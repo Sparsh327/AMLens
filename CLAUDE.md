@@ -121,6 +121,9 @@ uv run alembic upgrade head
 ./scripts/odbc.sh uv run python scripts/run_rules.py --start 2022-09-01 --end 2022-09-10   # rules → alerts
 ./scripts/odbc.sh uv run python evals/rules_baseline.py   # rules-only baseline → evals/reports/
 ./scripts/odbc.sh uv run python scripts/train_scorer.py   # XGBoost: train, register in MLflow, report → evals/reports/
+./scripts/odbc.sh uv run python scripts/score_alerts.py --start 2022-09-01 --end 2022-09-10   # scores + reasons + model alerts (needs alias `champion`, or --model models:/amlens-scorer/1)
+./scripts/odbc.sh uv run python evals/alert_queue_eval.py --model models:/amlens-scorer/1   # queue eval → evals/reports/
+uv run python evals/ci_gate.py    # CI eval gate on data/golden/ci_sample (--measure to print only)
 ./scripts/dev.sh                  # API with auto-reload (uvicorn via odbc.sh)
 uv run streamlit run ui/app.py
 uv run pytest
@@ -129,7 +132,7 @@ uv run mypy src
 ```
 
 ## 9. Current phase — Week 0 (4–8 Nov)
-- [ ] Repo `amlens` bootstrapped (layout, Docker: Postgres+pgvector, MS SQL, MLflow; FastAPI /health; CI green). Neo4j added in Week 2, LiteLLM in Week 5
+- [x] Repo `amlens` bootstrapped (layout, Docker: Postgres+pgvector, MS SQL, MLflow; FastAPI /health; CI green). Neo4j added in Week 2, LiteLLM in Week 5
 - [x] PRD in `docs/PRD.md`
 - [x] IBM AMLworld HI-Small downloaded; explored in a notebook (Track B) → schema in `docs/decisions/0001-warehouse-schema.md`
 - [x] Transactions + accounts loaded into MS SQL (Track A script, Track B schema decisions) → `scripts/load_mssql.py`
@@ -139,7 +142,8 @@ uv run mypy src
 - [x] Rules engine → alerts: R1–R4 in `modules/monitoring/`, `rule_runs` + `alerts` tables (ADR 0002)
 - [x] Fixed time-based splits (`evals/splits.py`) + rules-only baseline report (`evals/reports/2026-11-23-rules-baseline.md`)
 - [x] XGBoost + MLflow (features, train/val, PR-AUC) vs the rules baseline: `modules/scoring/`, `scripts/train_scorer.py`, ADR 0003, `evals/reports/2026-12-07-scorer-v1.md` (test: 64.8% vs rules 37.9% recall at the same workload)
-- [ ] Scores on alerts: model alerts (top N per day) + score and top reasons (SHAP) on rule alerts
-- [ ] CI eval subset (small, fast) that fails the build below threshold
+- [x] Scores on alerts: risk score + top-3 SHAP reasons on every alert, 500 model alerts/day (`M1_RISK_SCORE`), `score_runs` table: `modules/scoring/queue.py`, `scripts/score_alerts.py`, ADR 0004, `evals/reports/2026-12-07-alert-queue.md` (test: rules + model 67.5% vs rules 37.9%, +25% workload), `evals/error_analysis/scorer.md`
+- [x] CI eval gate: `evals/ci_gate.py` on a committed sample (`data/golden/ci_sample/`), thresholds in `evals/configs/ci_gate.json`, features-v1 snapshot test (ADR 0005)
+- [ ] Promote `amlens-scorer` v1 to alias `champion` in the MLflow UI (Sparsh: the human model-approval step)
 
 Update this checklist as work completes.
