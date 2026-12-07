@@ -124,6 +124,7 @@ uv run alembic upgrade head
 ./scripts/odbc.sh uv run python scripts/score_alerts.py --start 2022-09-01 --end 2022-09-10   # scores + reasons + model alerts (needs alias `champion`, or --model models:/amlens-scorer/1)
 ./scripts/odbc.sh uv run python evals/alert_queue_eval.py --model models:/amlens-scorer/1   # queue eval → evals/reports/
 uv run python evals/ci_gate.py    # CI eval gate on data/golden/ci_sample (--measure to print only)
+./scripts/odbc.sh uv run python scripts/run_sql.py --role analyst "SELECT TOP 5 * FROM bank.entities"   # try the SQL guard
 ./scripts/dev.sh                  # API with auto-reload (uvicorn via odbc.sh)
 uv run streamlit run ui/app.py
 uv run pytest
@@ -145,5 +146,10 @@ uv run mypy src
 - [x] Scores on alerts: risk score + top-3 SHAP reasons on every alert, 500 model alerts/day (`M1_RISK_SCORE`), `score_runs` table: `modules/scoring/queue.py`, `scripts/score_alerts.py`, ADR 0004, `evals/reports/2026-12-07-alert-queue.md` (test: rules + model 67.5% vs rules 37.9%, +25% workload), `evals/error_analysis/scorer.md`
 - [x] CI eval gate: `evals/ci_gate.py` on a committed sample (`data/golden/ci_sample/`), thresholds in `evals/configs/ci_gate.json`, features-v1 snapshot test (ADR 0005)
 - [ ] Promote `amlens-scorer` v1 to alias `champion` in the MLflow UI (Sparsh: the human model-approval step)
+
+### Week 2: step ③ starts with text-to-SQL (learning loop back on)
+- [x] SQL guard: sqlglot tree checks, role-visible columns, forced TOP, read-only login + timeout (`modules/sql_tool/`, ADR 0006, note 04, 28-attack test suite)
+- [ ] LLM writes SQL from a question (schema in the prompt, structured output, self-correction from guard/DB errors)
+- [ ] Text-to-SQL eval: golden questions with expected results, execution accuracy (PRD target ≥ 0.85), error analysis
 
 Update this checklist as work completes.
