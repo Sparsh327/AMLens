@@ -44,6 +44,9 @@ class Settings(BaseSettings):
 
     # --- MLflow (experiment tracking + model registry, docker-compose service) ---
     mlflow_tracking_uri: str = "http://localhost:5001"
+    # The scorer used in production: whichever registered version a HUMAN gave the alias
+    # `champion` in the MLflow UI (ADR 0003). Pin a version instead with models:/amlens-scorer/<n>.
+    scorer_model_uri: str = "models:/amlens-scorer@champion"
 
     # --- Health checks ---
     health_check_timeout_s: float = 3.0

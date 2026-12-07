@@ -37,7 +37,7 @@ def alert_row(run_id: uuid.UUID, version: str, candidate: AlertCandidate) -> dic
         "id": uuid.uuid4(),
         "run_id": run_id,
         "rule_id": candidate.rule_id,
-        "rules_version": version,
+        "detector_version": version,
         "bank_id": candidate.bank_id,
         "account_number": candidate.account_number,
         "window_start": candidate.window_start,
