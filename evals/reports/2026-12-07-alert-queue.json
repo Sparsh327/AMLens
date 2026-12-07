@@ -1,0 +1,528 @@
+{
+  "date": "2026-12-07",
+  "component": "alert queue (rules + scorer)",
+  "queue_config": {
+    "version": "queue-v1",
+    "model_alerts_per_day": 500,
+    "n_reasons": 3
+  },
+  "model_uri": "models:/amlens-scorer/1",
+  "model_version": "1",
+  "dataset_version": "ibm-amlworld-hi-small (synthetic), warehouse ADR 0001",
+  "splits": {
+    "validation": [
+      "2022-09-07",
+      "2022-09-08"
+    ],
+    "test": [
+      "2022-09-09",
+      "2022-09-10"
+    ]
+  },
+  "cost": {
+    "llm_usd": 0,
+    "seconds": 90
+  },
+  "metrics": {
+    "validation": {
+      "laundering_tx": 1036,
+      "rules_per_day": 2274,
+      "queues": [
+        {
+          "queue": "model only, top 2,274/day",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.7056,
+          "precision": 0.1071
+        },
+        {
+          "queue": "rules only",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.3407,
+          "precision": 0.0255
+        },
+        {
+          "queue": "rules + 100 model/day",
+          "alerts_per_day": 2374,
+          "tx_recall": 0.5222,
+          "precision": 0.0537
+        },
+        {
+          "queue": "rules + 100 model/day, ranked, rules' workload",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.5183,
+          "precision": 0.0547
+        },
+        {
+          "queue": "rules + 250 model/day",
+          "alerts_per_day": 2524,
+          "tx_recall": 0.5936,
+          "precision": 0.0693
+        },
+        {
+          "queue": "rules + 250 model/day, ranked, rules' workload",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.5792,
+          "precision": 0.0728
+        },
+        {
+          "queue": "rules + 500 model/day",
+          "alerts_per_day": 2774,
+          "tx_recall": 0.6438,
+          "precision": 0.0739
+        },
+        {
+          "queue": "rules + 500 model/day, ranked, rules' workload",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.5985,
+          "precision": 0.0776
+        },
+        {
+          "queue": "rules + 1,000 model/day",
+          "alerts_per_day": 3274,
+          "tx_recall": 0.6969,
+          "precision": 0.0719
+        },
+        {
+          "queue": "rules + 1,000 model/day, ranked, rules' workload",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.6409,
+          "precision": 0.0888
+        },
+        {
+          "queue": "rules + 2,000 model/day",
+          "alerts_per_day": 4274,
+          "tx_recall": 0.7568,
+          "precision": 0.0629
+        },
+        {
+          "queue": "rules + 2,000 model/day, ranked, rules' workload",
+          "alerts_per_day": 2274,
+          "tx_recall": 0.6998,
+          "precision": 0.1025
+        }
+      ],
+      "typology": [
+        {
+          "typology": "(no pattern)",
+          "laundering_tx": 379,
+          "rules_only": 0.509,
+          "chosen_queue": 0.549
+        },
+        {
+          "typology": "STACK",
+          "laundering_tx": 150,
+          "rules_only": 0.073,
+          "chosen_queue": 0.56
+        },
+        {
+          "typology": "SCATTER-GATHER",
+          "laundering_tx": 134,
+          "rules_only": 0.522,
+          "chosen_queue": 0.918
+        },
+        {
+          "typology": "GATHER-SCATTER",
+          "laundering_tx": 96,
+          "rules_only": 0.24,
+          "chosen_queue": 0.75
+        },
+        {
+          "typology": "CYCLE",
+          "laundering_tx": 66,
+          "rules_only": 0.0,
+          "chosen_queue": 0.652
+        },
+        {
+          "typology": "FAN-OUT",
+          "laundering_tx": 64,
+          "rules_only": 0.516,
+          "chosen_queue": 0.875
+        },
+        {
+          "typology": "FAN-IN",
+          "laundering_tx": 60,
+          "rules_only": 0.333,
+          "chosen_queue": 0.7
+        },
+        {
+          "typology": "BIPARTITE",
+          "laundering_tx": 49,
+          "rules_only": 0.0,
+          "chosen_queue": 0.388
+        },
+        {
+          "typology": "RANDOM",
+          "laundering_tx": 38,
+          "rules_only": 0.079,
+          "chosen_queue": 0.526
+        }
+      ],
+      "unscored_rule_alerts": [
+        {
+          "rule_id": "R1_FAN_OUT",
+          "alerts": 581,
+          "unscored": 0,
+          "unscored_with_laundering": 0
+        },
+        {
+          "rule_id": "R2_FAN_IN",
+          "alerts": 1250,
+          "unscored": 1035,
+          "unscored_with_laundering": 60
+        },
+        {
+          "rule_id": "R3_PASS_THROUGH",
+          "alerts": 2592,
+          "unscored": 178,
+          "unscored_with_laundering": 5
+        },
+        {
+          "rule_id": "R4_STRUCTURING",
+          "alerts": 125,
+          "unscored": 0,
+          "unscored_with_laundering": 0
+        }
+      ],
+      "misses": {
+        "missed_tx": 369,
+        "missed_without_sender_row": 0,
+        "missed_by_typology": {
+          "(no pattern)": 171,
+          "STACK": 66,
+          "BIPARTITE": 30,
+          "GATHER-SCATTER": 24,
+          "CYCLE": 23,
+          "RANDOM": 18,
+          "FAN-IN": 18,
+          "SCATTER-GATHER": 11,
+          "FAN-OUT": 8
+        },
+        "missed_account_days_by_rank_that_day": {
+          "top 500": 4,
+          "501-2.5k": 137,
+          "2.5k-10k": 143,
+          "10k-50k": 77,
+          "below 50k": 0
+        },
+        "examples": [
+          {
+            "account_day": "148350:812D0C3C0 Sep 08",
+            "rank_that_day": 28,
+            "score": 0.9932,
+            "typology": "FAN-OUT",
+            "top_reasons": [
+              "100% of payments by ACH",
+              "largest payment $9,704",
+              "0% of payments by cheque"
+            ]
+          },
+          {
+            "account_day": "15231:80266F880 Sep 08",
+            "rank_that_day": 63,
+            "score": 0.9901,
+            "typology": "CYCLE",
+            "top_reasons": [
+              "paid in 2 currencies",
+              "40% of payments by ACH",
+              "20% of payments by cheque"
+            ]
+          },
+          {
+            "account_day": "23691:8021353D0 Sep 07",
+            "rank_that_day": 80,
+            "score": 0.9883,
+            "typology": "STACK",
+            "top_reasons": [
+              "100% of payments by ACH",
+              "largest payment $13,011",
+              "0% of payments by cheque"
+            ]
+          },
+          {
+            "account_day": "13265:801B81AB0 Sep 07",
+            "rank_that_day": 26286,
+            "score": 0.0118,
+            "typology": "STACK",
+            "top_reasons": [
+              "paid 4 different accounts that day",
+              "paid 4 different accounts in 4 days",
+              "27% of payments by cheque"
+            ]
+          },
+          {
+            "account_day": "55653:814879A41 Sep 07",
+            "rank_that_day": 29346,
+            "score": 0.0091,
+            "typology": "(no pattern)",
+            "top_reasons": [
+              "0% of payments by cheque",
+              "100% of payments in Bitcoin",
+              "0% of payments by credit card"
+            ]
+          },
+          {
+            "account_day": "4600:802386190 Sep 08",
+            "rank_that_day": 31958,
+            "score": 0.0062,
+            "typology": "BIPARTITE",
+            "top_reasons": [
+              "paid 6 different accounts that day",
+              "paid 6 different accounts in 4 days",
+              "largest payment $15,987"
+            ]
+          }
+        ]
+      }
+    },
+    "test": {
+      "laundering_tx": 956,
+      "rules_per_day": 2019,
+      "queues": [
+        {
+          "queue": "model only, top 2,019/day",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.6475,
+          "precision": 0.1048
+        },
+        {
+          "queue": "rules only",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.3787,
+          "precision": 0.0369
+        },
+        {
+          "queue": "rules + 100 model/day",
+          "alerts_per_day": 2119,
+          "tx_recall": 0.5209,
+          "precision": 0.0602
+        },
+        {
+          "queue": "rules + 100 model/day, ranked, rules' workload",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.5094,
+          "precision": 0.0599
+        },
+        {
+          "queue": "rules + 250 model/day",
+          "alerts_per_day": 2269,
+          "tx_recall": 0.6025,
+          "precision": 0.076
+        },
+        {
+          "queue": "rules + 250 model/day, ranked, rules' workload",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.569,
+          "precision": 0.077
+        },
+        {
+          "queue": "rules + 500 model/day",
+          "alerts_per_day": 2519,
+          "tx_recall": 0.6747,
+          "precision": 0.0846
+        },
+        {
+          "queue": "rules + 500 model/day, ranked, rules' workload",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.6015,
+          "precision": 0.0874
+        },
+        {
+          "queue": "rules + 1,000 model/day",
+          "alerts_per_day": 3019,
+          "tx_recall": 0.7291,
+          "precision": 0.0798
+        },
+        {
+          "queue": "rules + 1,000 model/day, ranked, rules' workload",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.6402,
+          "precision": 0.0971
+        },
+        {
+          "queue": "rules + 2,000 model/day",
+          "alerts_per_day": 4019,
+          "tx_recall": 0.7667,
+          "precision": 0.0656
+        },
+        {
+          "queue": "rules + 2,000 model/day, ranked, rules' workload",
+          "alerts_per_day": 2019,
+          "tx_recall": 0.6506,
+          "precision": 0.1015
+        }
+      ],
+      "typology": [
+        {
+          "typology": "(no pattern)",
+          "laundering_tx": 371,
+          "rules_only": 0.515,
+          "chosen_queue": 0.558
+        },
+        {
+          "typology": "GATHER-SCATTER",
+          "laundering_tx": 127,
+          "rules_only": 0.362,
+          "chosen_queue": 0.748
+        },
+        {
+          "typology": "SCATTER-GATHER",
+          "laundering_tx": 110,
+          "rules_only": 0.573,
+          "chosen_queue": 0.927
+        },
+        {
+          "typology": "STACK",
+          "laundering_tx": 84,
+          "rules_only": 0.071,
+          "chosen_queue": 0.655
+        },
+        {
+          "typology": "FAN-OUT",
+          "laundering_tx": 65,
+          "rules_only": 0.369,
+          "chosen_queue": 0.908
+        },
+        {
+          "typology": "FAN-IN",
+          "laundering_tx": 57,
+          "rules_only": 0.368,
+          "chosen_queue": 0.684
+        },
+        {
+          "typology": "CYCLE",
+          "laundering_tx": 55,
+          "rules_only": 0.145,
+          "chosen_queue": 0.636
+        },
+        {
+          "typology": "BIPARTITE",
+          "laundering_tx": 44,
+          "rules_only": 0.068,
+          "chosen_queue": 0.545
+        },
+        {
+          "typology": "RANDOM",
+          "laundering_tx": 43,
+          "rules_only": 0.0,
+          "chosen_queue": 0.674
+        }
+      ],
+      "unscored_rule_alerts": [
+        {
+          "rule_id": "R1_FAN_OUT",
+          "alerts": 953,
+          "unscored": 1,
+          "unscored_with_laundering": 0
+        },
+        {
+          "rule_id": "R2_FAN_IN",
+          "alerts": 1489,
+          "unscored": 1175,
+          "unscored_with_laundering": 83
+        },
+        {
+          "rule_id": "R3_PASS_THROUGH",
+          "alerts": 1480,
+          "unscored": 2,
+          "unscored_with_laundering": 2
+        },
+        {
+          "rule_id": "R4_STRUCTURING",
+          "alerts": 116,
+          "unscored": 0,
+          "unscored_with_laundering": 0
+        }
+      ],
+      "misses": {
+        "missed_tx": 311,
+        "missed_without_sender_row": 2,
+        "missed_by_typology": {
+          "(no pattern)": 164,
+          "GATHER-SCATTER": 32,
+          "STACK": 29,
+          "BIPARTITE": 20,
+          "CYCLE": 20,
+          "FAN-IN": 18,
+          "RANDOM": 14,
+          "SCATTER-GATHER": 8,
+          "FAN-OUT": 6
+        },
+        "missed_account_days_by_rank_that_day": {
+          "top 500": 1,
+          "501-2.5k": 102,
+          "2.5k-10k": 131,
+          "10k-50k": 64,
+          "below 50k": 5
+        },
+        "examples": [
+          {
+            "account_day": "116:80E446440 Sep 10",
+            "rank_that_day": 332,
+            "score": 0.9768,
+            "typology": "FAN-IN",
+            "top_reasons": [
+              "paid in 2 currencies",
+              "33% of payments by ACH",
+              "3 payments sent that day"
+            ]
+          },
+          {
+            "account_day": "11904:8051972F0 Sep 10",
+            "rank_that_day": 533,
+            "score": 0.9425,
+            "typology": "BIPARTITE",
+            "top_reasons": [
+              "paid in 2 currencies",
+              "14% of payments by cheque",
+              "paid 3 different accounts that day"
+            ]
+          },
+          {
+            "account_day": "48308:811ED7DF0 Sep 10",
+            "rank_that_day": 537,
+            "score": 0.9417,
+            "typology": "SCATTER-GATHER",
+            "top_reasons": [
+              "100% of payments by ACH",
+              "0% of payments by cheque",
+              "first payment out 8.4 h after money came in"
+            ]
+          },
+          {
+            "account_day": "124:813747681 Sep 09",
+            "rank_that_day": 55005,
+            "score": 0.0088,
+            "typology": "(no pattern)",
+            "top_reasons": [
+              "0% of payments by cheque",
+              "largest payment $17,338",
+              "0% of payments by credit card"
+            ]
+          },
+          {
+            "account_day": "11:80022DF30 Sep 09",
+            "rank_that_day": 107680,
+            "score": 0.0012,
+            "typology": "CYCLE",
+            "top_reasons": [
+              "paid 7 different accounts that day",
+              "paid 7 different accounts in 4 days",
+              "largest payment $17,387"
+            ]
+          },
+          {
+            "account_day": "22:800060E60 Sep 09",
+            "rank_that_day": 114183,
+            "score": 0.001,
+            "typology": "CYCLE",
+            "top_reasons": [
+              "paid 8 different accounts that day",
+              "paid 8 different accounts in 4 days",
+              "first payment out 18.7 h after money came in"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

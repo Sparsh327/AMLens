@@ -84,7 +84,6 @@ The training script builds its table with exactly the code that will score new d
 - **A first unit test** asserted "laundering scores ≥ 0.5 higher". It failed: with few trees and class weighting, the scores sit near 0.5. What matters is the **ranking**, so the test checks PR-AUC instead.
 
 ## Consequences and known gaps
-- Scores aren't attached to alerts yet. The next step adds model alerts (the top N account-days per day) and scores plus top reasons (SHAP) on rule alerts, for the agent.
-- There's no recall per typology and no error analysis for the model yet.
+- Scores on alerts, model alerts and SHAP reasons: done in ADR 0004. Recall per typology and the model's error analysis: `evals/reports/2026-12-07-alert-queue.md`, `evals/error_analysis/scorer.md`.
 - Retraining cadence, drift monitoring and threshold review are for later (PRD model-risk role).
 - The labels are synthetic (IBM AMLworld). Real labels come late and incomplete, from analyst decisions and SAR outcomes.
