@@ -31,6 +31,15 @@
 - **(b) Run CI against a warehouse container:** loading 4.5M rows takes minutes per PR, and the raw data can't go in the repo.
 - **(c) Sample + retrain in CI: chosen.** It tests the whole code path (rules, features, training, scoring) in seconds.
 
+## First CI run (2026-12-07)
+| Metric | macOS (measured) | Linux CI | Gate min |
+|---|---|---|---|
+| rules recall | 0.1394 | 0.1394 | 0.13 |
+| scorer PR-AUC | 0.7893 | 0.7798 | 0.76 |
+| scorer recall @50/day | 0.5879 | 0.5939 | 0.55 |
+
+The rules are identical across platforms. XGBoost differs by about 0.01, so the 0.03 slack is needed, and enough.
+
 ## Consequences
 - **The sample is not representative:** it leaves out busy accounts (> 300 payments), and half of it is launderers. Its numbers (rules 13.9%, PR-AUC 0.79) are never quoted as results.
 - **The sample is synthetic IBM data,** shared under the dataset's license (see the sample README).

@@ -94,4 +94,5 @@ class Alert(Base):
     risk_score: Mapped[float | None] = mapped_column(Float)  # 0-1, for ranking; not a calibrated probability
     risk_day: Mapped[date | None] = mapped_column(Date)  # the account-day the score came from
     # [{"feature", "value", "contribution", "text"}]: why the MODEL ranked it high, not proof
-    risk_reasons: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    # none_as_null: Python None must be SQL NULL, not the JSON value null (IS NULL would miss it)
+    risk_reasons: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))

@@ -61,6 +61,9 @@ After 500, each extra 100 alerts a day buys about 1 point. The final number is a
 - **The per-day capacity cap** (decision 3).
 - **Suppressing model alerts on any rule-covered account-day hides a few high-risk days** whose rule alert lists other payments (validation 4, test 1). Tried two alternatives; both were within 1 point, so the simple rule stays (error analysis #5).
 
+- **Unscored alerts stored the JSON value `null`, not SQL `NULL`,** so `WHERE risk_reasons IS NULL` missed all 5,412. SQLAlchemy's JSONB writes Python `None` as JSON null by default. Fixed with `JSONB(none_as_null=True)`.
+- **A "reason" with contribution 0.000:** CI on Linux trained a slightly different test model, and its third reason was +0.0004, which rounds to 0. Only contributions ≥ 0.001 count now (`MIN_CONTRIBUTION`).
+
 ## Consequences and known gaps
 - **80% of R2 fan-in alerts get no score:** the account only received money that day. They sort last. features-v2 adds receiver-side rows.
 - **At the rules' workload, ranking alone (60.2%) loses to model-only (64.8%).** We pay for keeping every rule alert, and we report it.
