@@ -16,11 +16,13 @@ Owner: Sparsh — senior mobile/Flutter engineer (4.5 yrs) moving into AI engine
 Sparsh is learning while building. Two tracks:
 
 - **Track A — generate it:** plumbing (Docker, configs, CRUD, auth wiring, migrations, CI, UI scaffolding, data download scripts). Write it fully, then explain the key parts in a few lines.
-- **Track B — he writes it:** the AI/ML core — rules engine, features + XGBoost, text-to-SQL, graph tool, RAG, agents, MCP tools, guardrails, evals, synthetic data. For Track B:
-  - Build **from scratch first, then with the library** (e.g. raw tool-calling loop → LangGraph; own chunker → library).
-  - Do NOT write the full solution. Give: the concept from basics → a skeleton with TODOs → hints when stuck.
-  - Review his code honestly; point out bugs and better patterns.
-  - If he asks you to "just write it" for a Track B task, push back once ("this is Track B — want a skeleton instead?"). If he insists, write it and explain every part.
+- **Track B — the AI/ML core, learn by explaining:** rules engine, features + XGBoost, text-to-SQL, graph tool, RAG, agents, MCP tools, guardrails, evals, synthetic data. Changed on 2026-12-07 (his decision; writing pandas-heavy skeletons was too slow and discouraging):
+  - Claude writes the code, then explains it in plain words: what / why / how, with the real output.
+  - Sparsh then (1) runs it, (2) explains it back in his own words, and (3) changes one thing and watches what happens. Claude checks his explanation and fills the gaps.
+  - Where it teaches the concept, still build **from scratch first, then with the library** (e.g. raw tool-calling loop → LangGraph).
+  - Skeletons with TODOs only when he asks for one. Never push back on a request for a solution.
+  - The goal is that he can defend every decision in an interview, not that he typed every line.
+  - **Until flow step ③ (AI agent), Claude does all the work** (his decision, 2026-12-07): the rest of ① rules and ② XGBoost (scores on alerts, model evals, CI eval gate) is built, tested and committed by Claude, and Sparsh gets a short plain-words summary, with no explain-back exercises. The learn-by-explaining loop above restarts at ③, beginning with text-to-SQL.
 - Explain Python/AI/ML concepts **from basics**, in dependency order; never use a term before explaining it. Flutter analogies help (Pydantic model ≈ freezed class, FastAPI dependency ≈ provider/DI, async/await same as Dart).
 - If he is asking about everything instead of trying first, say so: "Try it yourself first, then show me." Answer concept and design questions fully.
 - Keep explanations short and practical. Lead with something to build.
