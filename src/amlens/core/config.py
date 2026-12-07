@@ -48,6 +48,17 @@ class Settings(BaseSettings):
     # `champion` in the MLflow UI (ADR 0003). Pin a version instead with models:/amlens-scorer/<n>.
     scorer_model_uri: str = "models:/amlens-scorer@champion"
 
+    # --- LLMs (model-agnostic, via LiteLLM: "<provider>/<model>") ---
+    # Switching provider or model = changing these in .env, no code change (src/amlens/ai/llm.py).
+    llm_model: str = "openai/gpt-5-nano"  # cheapest OpenAI model in LiteLLM's price table (Dec 2026)
+    llm_fallback_model: str | None = None  # tried when the first model is down or rate-limited
+    llm_timeout_s: float = 60.0
+    # One key per provider; only the providers you use need one. Never commit real keys.
+    openai_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    ollama_base_url: str = "http://localhost:11434"  # local models: no key, no cost
+
     # --- Health checks ---
     health_check_timeout_s: float = 3.0
 

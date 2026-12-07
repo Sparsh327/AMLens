@@ -31,3 +31,7 @@ class SqlGuardError(AMLensError):
 
 class SqlExecutionError(AMLensError):
     """The warehouse rejected or timed out on a query that passed the guard."""
+
+
+class LLMError(AMLensError):
+    """An LLM call failed: provider down, bad key, or no valid structured answer after retries."""

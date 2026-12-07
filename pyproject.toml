@@ -13,7 +13,9 @@ dependencies = [
     "asyncpg>=0.32.0",
     "fastapi>=0.162.4",
     "httpx>=0.28.1",
+    "instructor>=1.18.0",
     "kaggle>=2.2.5",
+    "litellm>=1.112.2",
     "mlflow>=3.18.0",
     "pandas>=3.1.1",
     "pyarrow>=26.0.1",
@@ -65,3 +67,7 @@ ignore_missing_imports = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+filterwarnings = [
+    # LiteLLM's message types trip a harmless pydantic warning on import
+    "ignore:Item '.*' on TypedDict class '.*' is using the `ReadOnly` qualifier:UserWarning",
+]

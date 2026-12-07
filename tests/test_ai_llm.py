@@ -1,0 +1,69 @@
+"""The model-agnostic LLM layer, tested with LiteLLM's mock responses: no API key, no cost."""
+
+import pytest
+from pydantic import BaseModel, SecretStr
+
+from amlens.ai import llm
+from amlens.core.config import Settings
+from amlens.core.exceptions import LLMError
+
+
+class Answer(BaseModel):
+    sql: str
+    confidence: float
+
+
+def _settings(**overrides: object) -> Settings:
+    return Settings(openai_api_key=SecretStr("sk-test"), **overrides)  # type: ignore[arg-type]
+
+
+def test_returns_a_validated_object_with_tokens_and_cost() -> None:
+    result = llm.complete(
+        [{"role": "user", "content": "how many banks?"}],
+        Answer,
+        settings=_settings(),
+        mock_response='{"sql": "SELECT COUNT(*) FROM bank.banks", "confidence": 0.9}',
+    )
+    assert isinstance(result.output, Answer)
+    assert result.output.model_dump() == {"sql": "SELECT COUNT(*) FROM bank.banks", "confidence": 0.9}
+    assert result.model == "openai/gpt-5-nano"
+    assert result.input_tokens > 0 and result.output_tokens > 0
+    assert result.cost_usd is not None and result.cost_usd >= 0
+
+
+def test_an_answer_that_does_not_match_the_schema_fails_clearly() -> None:
+    with pytest.raises(LLMError, match="no valid Answer"):
+        llm.complete(
+            [{"role": "user", "content": "q"}],
+            Answer,
+            settings=_settings(),
+            max_retries=0,
+            mock_response='{"sql": "SELECT 1"}',  # confidence missing
+        )
+
+
+def test_the_model_is_just_a_setting() -> None:
+    settings = _settings(llm_model="anthropic/claude-opus-5-5", anthropic_api_key=SecretStr("sk-ant-test"))
+    result = llm.complete(
+        [{"role": "user", "content": "q"}],
+        Answer,
+        settings=settings,
+        mock_response='{"sql": "SELECT 1", "confidence": 1}',
+    )
+    assert result.model == "anthropic/claude-opus-5-5"
+
+
+def test_missing_key_names_the_env_variable() -> None:
+    with pytest.raises(LLMError, match="ANTHROPIC_API_KEY"):
+        llm.complete(
+            [{"role": "user", "content": "q"}],
+            Answer,
+            settings=Settings(anthropic_api_key=None),
+            model="anthropic/claude-opus-5-5",
+            mock_response="{}",
+        )
+
+
+def test_unknown_provider_is_refused() -> None:
+    with pytest.raises(LLMError, match="unknown provider"):
+        llm.complete([{"role": "user", "content": "q"}], Answer, settings=_settings(), model="acme/model-1")
