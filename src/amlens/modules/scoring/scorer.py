@@ -57,7 +57,11 @@ def train(
 
 
 def predict(model: xgb.XGBClassifier, features: pd.DataFrame) -> pd.Series:
-    """Risk score 0-1 per row (probability of laundering), same index as `features`."""
+    """Risk score 0-1 per row, same index as `features`. Higher = riskier.
+
+    For RANKING only: class weighting (scale_pos_weight) inflates it, so it is not a calibrated
+    probability (evals/error_analysis/scorer.md #1).
+    """
     _check_columns(features)
     return pd.Series(model.predict_proba(features)[:, 1], index=features.index, name="score")
 
