@@ -19,3 +19,7 @@ class IngestionError(AMLensError):
 
 class MonitoringError(AMLensError):
     """The rules engine got input it can't evaluate (missing columns, bad date range)."""
+
+
+class ScoringError(AMLensError):
+    """The risk scorer got input it can't use (missing columns, features in the wrong order)."""
