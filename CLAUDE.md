@@ -120,6 +120,7 @@ uv run python scripts/download_data.py
 uv run alembic upgrade head
 ./scripts/odbc.sh uv run python scripts/run_rules.py --start 2022-09-01 --end 2022-09-10   # rules → alerts
 ./scripts/odbc.sh uv run python evals/rules_baseline.py   # rules-only baseline → evals/reports/
+./scripts/odbc.sh uv run python scripts/train_scorer.py   # XGBoost: train, register in MLflow, report → evals/reports/
 ./scripts/dev.sh                  # API with auto-reload (uvicorn via odbc.sh)
 uv run streamlit run ui/app.py
 uv run pytest
@@ -137,7 +138,8 @@ uv run mypy src
 ### Week 1 (9–15 Nov)
 - [x] Rules engine → alerts: R1–R4 in `modules/monitoring/`, `rule_runs` + `alerts` tables (ADR 0002)
 - [x] Fixed time-based splits (`evals/splits.py`) + rules-only baseline report (`evals/reports/2026-11-23-rules-baseline.md`)
-- [ ] XGBoost + MLflow (features, train/val, PR-AUC) vs the rules baseline
+- [x] XGBoost + MLflow (features, train/val, PR-AUC) vs the rules baseline: `modules/scoring/`, `scripts/train_scorer.py`, ADR 0003, `evals/reports/2026-12-07-scorer-v1.md` (test: 64.8% vs rules 37.9% recall at the same workload)
+- [ ] Scores on alerts: model alerts (top N per day) + score and top reasons (SHAP) on rule alerts
 - [ ] CI eval subset (small, fast) that fails the build below threshold
 
 Update this checklist as work completes.

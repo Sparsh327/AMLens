@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-07",
+  "component": "xgboost risk scorer",
+  "scorer_version": "scorer-v1",
+  "features_version": "features-v1",
+  "config": {
+    "version": "scorer-v1",
+    "features_version": "features-v1",
+    "n_estimators": 1000,
+    "learning_rate": 0.05,
+    "max_depth": 6,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "early_stopping_rounds": 50,
+    "random_state": 42
+  },
+  "dataset_version": "ibm-amlworld-hi-small (synthetic), warehouse ADR 0001",
+  "splits": {
+    "train": [
+      "2022-09-01",
+      "2022-09-06"
+    ],
+    "validation": [
+      "2022-09-07",
+      "2022-09-08"
+    ],
+    "test": [
+      "2022-09-09",
+      "2022-09-10"
+    ]
+  },
+  "rules_baseline_report": "2026-11-23-rules-baseline.json",
+  "git_commit": "2ed19d1-dirty",
+  "mlflow": {
+    "run_id": "512587f79b4345a3ab342eb82f64026a",
+    "model_version": "1"
+  },
+  "cost": {
+    "llm_usd": 0,
+    "seconds": 50
+  },
+  "training": {
+    "train_rows": 769022,
+    "train_positives": 1943,
+    "scale_pos_weight": 394.8,
+    "best_trees": 251
+  },
+  "metrics": {
+    "validation": {
+      "laundering_tx": 1036,
+      "rules (baseline)": {
+        "alerts_per_day": 2274.0,
+        "tx_recall": 0.3407,
+        "precision": 0.0255,
+        "pr_auc": NaN
+      },
+      "xgboost": {
+        "alerts_per_day": 2274.0,
+        "tx_recall": 0.7056,
+        "precision": 0.1071,
+        "pr_auc": 0.3834
+      }
+    },
+    "test": {
+      "laundering_tx": 956,
+      "rules (baseline)": {
+        "alerts_per_day": 2019.0,
+        "tx_recall": 0.3787,
+        "precision": 0.0369,
+        "pr_auc": NaN
+      },
+      "xgboost": {
+        "alerts_per_day": 2019.0,
+        "tx_recall": 0.6475,
+        "precision": 0.1048,
+        "pr_auc": 0.3159
+      }
+    }
+  },
+  "top_features_by_gain": {
+    "share_ach": 0.2123,
+    "n_receivers": 0.1126,
+    "n_currencies_out": 0.0851,
+    "n_formats": 0.0811,
+    "share_cheque": 0.0733,
+    "share_credit_card": 0.0732,
+    "share_bitcoin": 0.0626,
+    "n_out": 0.0515,
+    "usd_out_max": 0.0383,
+    "n_receivers_4d": 0.0276
+  }
+}
