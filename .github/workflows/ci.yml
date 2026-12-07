@@ -33,3 +33,8 @@ jobs:
 
       - name: Tests (pytest)
         run: uv run pytest -v
+
+      # Re-measures the rules and the scorer on a small committed sample; fails below the
+      # thresholds in evals/configs/ci_gate.json (CLAUDE.md §7). No database needed, ~5 s.
+      - name: Eval gate
+        run: uv run python evals/ci_gate.py

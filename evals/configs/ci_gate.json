@@ -1,0 +1,10 @@
+{
+  "description": "CI eval gate thresholds (evals/ci_gate.py). A metric below `min` fails the build. `measured` = the value when the threshold was set. Rules are deterministic (slack 0.01); XGBoost can differ slightly between macOS and Linux (slack ~0.03). Raise `min` when a change improves a metric; lower it only with a written reason in the PR.",
+  "sample": "data/golden/ci_sample (scripts/make_ci_sample.py, seed 42): 1,200 accounts, 30,618 transactions",
+  "set_on": "2026-12-07",
+  "metrics": {
+    "rules_tx_recall": {"measured": 0.1394, "min": 0.13},
+    "scorer_pr_auc": {"measured": 0.7893, "min": 0.76},
+    "scorer_tx_recall": {"measured": 0.5879, "min": 0.55}
+  }
+}
