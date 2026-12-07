@@ -23,3 +23,11 @@ class MonitoringError(AMLensError):
 
 class ScoringError(AMLensError):
     """The risk scorer got input it can't use (missing columns, features in the wrong order)."""
+
+
+class SqlGuardError(AMLensError):
+    """A query was refused before it reached the warehouse. The message says why, so an LLM can fix it."""
+
+
+class SqlExecutionError(AMLensError):
+    """The warehouse rejected or timed out on a query that passed the guard."""

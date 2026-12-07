@@ -21,6 +21,7 @@ dependencies = [
     "pyodbc>=5.5.0",
     "scikit-learn>=1.9.1",
     "sqlalchemy[asyncio]>=2.1.8",
+    "sqlglot>=30.38.0",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.54.0",
     "xgboost>=3.4.1",
