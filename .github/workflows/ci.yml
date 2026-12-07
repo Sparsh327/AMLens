@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]  # every branch: work happens on one long-lived branch, without PRs
   pull_request:
 
 jobs:
