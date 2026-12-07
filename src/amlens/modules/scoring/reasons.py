@@ -20,6 +20,7 @@ from amlens.core.exceptions import ScoringError
 from amlens.modules.scoring.features import FEATURE_COLUMNS
 
 N_REASONS = 3
+MIN_CONTRIBUTION = 0.001  # log-odds; a smaller push rounds to 0.000 and explains nothing
 
 
 def _pct(v: float) -> str:
@@ -102,14 +103,14 @@ def top_reasons(
     """For each row, the k features that pushed its score up the most, biggest first.
 
     Each reason: {"feature", "value" (None if unknown), "contribution" (log-odds), "text"}.
-    Only positive contributions count: a row can have fewer than k reasons.
+    Only real pushes up count (>= MIN_CONTRIBUTION): a row can have fewer than k reasons.
     """
     contrib = contributions(model, features).to_numpy()
     values = features.to_numpy(dtype=float)
     names = list(FEATURE_COLUMNS)
     out = []
     for c_row, f_row in zip(contrib, values, strict=True):
-        top = [i for i in np.argsort(-c_row, kind="stable")[:k] if c_row[i] > 0]
+        top = [i for i in np.argsort(-c_row, kind="stable")[:k] if c_row[i] >= MIN_CONTRIBUTION]
         out.append(
             [
                 {
