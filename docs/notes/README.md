@@ -20,7 +20,7 @@ Each note is written **just before the build step that needs it**, so you only l
 | 01 | [AML essentials](01-aml-essentials.ipynb): just enough domain knowledge to defend the project, plus our rules engine R1–R4 | ✅ |
 | 02 | [ML for AI engineers](02-ml-for-ai-engineers.ipynb): features, how rules feed XGBoost, leakage, imbalance, metrics, how XGBoost works, serving | ✅ |
 | 03 | LLM fundamentals: tokens, embeddings, attention, context, sampling, cost/latency, structured output | with text-to-SQL |
-| 04 | [Text-to-SQL, part 1: the SQL guard](04-text-to-sql-guard.ipynb): untrusted SQL, two locks, parse trees, roles, row limits (part 2, the LLM, added with it) | ✅ part 1 |
+| 04 | [Text-to-SQL](04-text-to-sql-guard.ipynb): part 1 the SQL guard (two locks, parse trees, roles, row limits); part 2 the LLM (model-agnostic layer, self-correction, eval with repeated runs) | ✅ |
 | 05 | Graph databases + text-to-Cypher: Neo4j, multi-hop questions | with the graph tool |
 | 06 | Embeddings, vector databases, RAG: chunking, hybrid search, reranking, filters | with RAG |
 | 07 | Agents + multi-agent: tool calling, LangGraph, memory, human-in-the-loop | with the agent |

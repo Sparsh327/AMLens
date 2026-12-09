@@ -125,6 +125,8 @@ uv run alembic upgrade head
 ./scripts/odbc.sh uv run python evals/alert_queue_eval.py --model models:/amlens-scorer/1   # queue eval → evals/reports/
 uv run python evals/ci_gate.py    # CI eval gate on data/golden/ci_sample (--measure to print only)
 ./scripts/odbc.sh uv run python scripts/run_sql.py --role analyst "SELECT TOP 5 * FROM bank.entities"   # try the SQL guard
+./scripts/odbc.sh uv run python scripts/ask.py "How many banks are in the data?"   # text-to-SQL (LLM_MODEL in .env)
+./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --split dev   # 3 runs, report -> evals/reports/ (~1 cent)
 ./scripts/dev.sh                  # API with auto-reload (uvicorn via odbc.sh)
 uv run streamlit run ui/app.py
 uv run pytest
@@ -149,7 +151,9 @@ uv run mypy src
 
 ### Week 2: step ③ starts with text-to-SQL (learning loop back on)
 - [x] SQL guard: sqlglot tree checks, role-visible columns, forced TOP, read-only login + timeout (`modules/sql_tool/`, ADR 0006, note 04, 28-attack test suite)
-- [ ] LLM writes SQL from a question (schema in the prompt, structured output, self-correction from guard/DB errors)
-- [ ] Text-to-SQL eval: golden questions with expected results, execution accuracy (PRD target ≥ 0.85), error analysis
+- [x] Model-agnostic LLM layer: `ai/llm.py` (LiteLLM + Instructor, JSON mode, fallback, cost per call); model = `LLM_MODEL` in .env (now openai/gpt-4o-mini)
+- [x] LLM writes SQL: role-scoped prompt (`sql_tool/prompt.py`, text-to-sql-v2), self-correction from guard/DB errors, `scripts/ask.py` (ADR 0007)
+- [x] Text-to-SQL eval: 40 golden questions (`data/golden/text_to_sql/`), 3 runs at temperature 0. Test 0.833 (0.81-0.88), below the 0.85 target; refusals 100%, 0 leaks (`evals/error_analysis/text_to_sql.md`)
+- [ ] Fix the 3 failure patterns ON DEV (joins declined, counting groups, extra columns), compare models on cost vs accuracy, then a fresh test set (questions_v2)
 
 Update this checklist as work completes.
