@@ -63,12 +63,15 @@ def complete[M: BaseModel](
     settings: Settings | None = None,
     model: str | None = None,
     max_retries: int = 1,
+    temperature: float | None = None,
     mock_response: str | None = None,
 ) -> LLMResult[M]:
     """Ask the LLM and get back a validated `response_model` object.
 
     model: overrides settings.llm_model (and then no fallback is tried).
     max_retries: how often to re-ask when the answer doesn't match the schema.
+    temperature: 0 = least random (use for SQL, extraction); None = the provider's default.
+        Models that don't accept it (some reasoning models) just ignore it (litellm.drop_params).
     mock_response: TESTS ONLY. LiteLLM returns this text instead of calling the provider (no cost).
     """
     settings = settings or get_settings()
@@ -76,7 +79,7 @@ def complete[M: BaseModel](
     last_error: Exception | None = None
     for name in [m for m in chain if m]:
         try:
-            return _call(name, messages, response_model, settings, max_retries, mock_response)
+            return _call(name, messages, response_model, settings, max_retries, temperature, mock_response)
         except _FALL_BACK_ON as e:
             last_error = e
             log.warning("llm_unavailable", model=name, error=type(e).__name__)
@@ -89,6 +92,7 @@ def _call[M: BaseModel](
     response_model: type[M],
     settings: Settings,
     max_retries: int,
+    temperature: float | None,
     mock_response: str | None,
 ) -> LLMResult[M]:
     t0 = time.perf_counter()
@@ -98,6 +102,8 @@ def _call[M: BaseModel](
         "timeout": settings.llm_timeout_s,
         **_credentials(model, settings),
     }
+    if temperature is not None:
+        passthrough["temperature"] = temperature
     if mock_response is not None:
         passthrough["mock_response"] = mock_response
     try:

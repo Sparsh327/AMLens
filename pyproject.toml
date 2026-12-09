@@ -52,6 +52,10 @@ extend-exclude = ["notebooks"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "BLE", "ASYNC", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+# Prompt text is prose sent to the model: wrapping it would change the prompt itself
+"src/amlens/modules/sql_tool/prompt.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

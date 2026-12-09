@@ -14,7 +14,9 @@ class Answer(BaseModel):
 
 
 def _settings(**overrides: object) -> Settings:
-    return Settings(openai_api_key=SecretStr("sk-test"), **overrides)  # type: ignore[arg-type]
+    """Settings WITHOUT the developer's .env, so tests don't depend on someone's local LLM_MODEL."""
+    base: dict[str, object] = {"llm_model": "openai/gpt-5-nano", "openai_api_key": SecretStr("sk-test")}
+    return Settings(_env_file=None, **{**base, **overrides})  # type: ignore[arg-type, call-arg]
 
 
 def test_returns_a_validated_object_with_tokens_and_cost() -> None:
@@ -58,7 +60,7 @@ def test_missing_key_names_the_env_variable() -> None:
         llm.complete(
             [{"role": "user", "content": "q"}],
             Answer,
-            settings=Settings(anthropic_api_key=None),
+            settings=_settings(anthropic_api_key=None),
             model="anthropic/claude-opus-5-5",
             mock_response="{}",
         )
