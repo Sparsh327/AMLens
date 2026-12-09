@@ -14,6 +14,11 @@ repos:
 
   - repo: local
     hooks:
+      # API keys (OpenAI sk-..., Anthropic, AWS, GitHub, Google) must never be committed
+      - id: no-api-keys
+        name: no API keys in tracked files
+        entry: uv run python scripts/check_no_secrets.py
+        language: system
       # Use the project's own pinned ruff/mypy (from uv.lock), not separate copies.
       - id: ruff-check
         name: ruff check
