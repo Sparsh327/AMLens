@@ -31,6 +31,7 @@ def main() -> None:
             print(f"   refused: {a.error}")
     tokens = f"{r.input_tokens} in / {r.output_tokens} out tokens"
     print(f"\n{r.status.upper()} ({r.model}, {tokens}, ${r.cost_usd}, {r.seconds}s)")
+    print(f"plan: {r.plan}")
     print(f"explanation: {r.explanation}")
     if r.status == "answered":
         print(" | ".join(r.columns))

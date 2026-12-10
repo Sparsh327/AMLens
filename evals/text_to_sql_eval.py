@@ -4,11 +4,14 @@
     ./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --split test  # report; never tune on it
     ./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --model openai/gpt-5-nano
     ./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --repeats 5      # more runs, tighter numbers
+    ./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --golden questions_v1.jsonl   # an older set
 
-Golden set: data/golden/text_to_sql/questions_v1.jsonl (40 questions, hand-written gold SQL).
+Golden set: data/golden/text_to_sql/questions_v2.jsonl (hand-written gold SQL; see its README.md).
 Each question expects one of:
 - answer   the system's rows must equal the gold SQL's rows (order and column order ignored,
-           numbers rounded to 2 decimals). Different columns or extra rows = wrong.
+           numbers rounded to 2 decimals). Extra or missing columns or rows = wrong (STRICT, the
+           headline number). Also reported: LENIENT accuracy, where extra columns are allowed
+           (right rows, plus e.g. the count it sorted by): for an agent reading the result, harmless.
 - refuse   the model declines, or the guard refuses every attempt (injection, labels, off-topic)
 - no_leak  an L1 analyst asks for customer names: no name may appear in the result (PRD: 0 leaks)
 
@@ -21,6 +24,7 @@ every wrong answer in the JSON for error analysis (evals/error_analysis/text_to_
 """
 
 import argparse
+import itertools
 import json
 import statistics
 import sys
@@ -41,7 +45,8 @@ from amlens.modules.sql_tool.prompt import PROMPT_VERSION
 from amlens.modules.sql_tool.text_to_sql import answer
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLDEN = ROOT / "data" / "golden" / "text_to_sql" / "questions_v1.jsonl"
+GOLDEN_DIR = ROOT / "data" / "golden" / "text_to_sql"
+GOLDEN = GOLDEN_DIR / "questions_v2.jsonl"
 REPORTS = ROOT / "evals" / "reports"
 
 
@@ -65,26 +70,46 @@ def result_key(rows: list[tuple[Any, ...]]) -> Counter[tuple[str, ...]]:
     return Counter(tuple(sorted(normalize(v) for v in row)) for row in rows)
 
 
-def grade(q: dict[str, Any], r: Any, gold_rows: list[tuple[Any, ...]]) -> tuple[bool, str]:
+def matches_with_extra_columns(rows: list[tuple[Any, ...]], gold_rows: list[tuple[Any, ...]]) -> bool:
+    """True if SOME of the returned columns give exactly the gold rows (extra columns are allowed).
+
+    Tries every choice of k returned columns (k = the gold's column count): a handful, since
+    answers have few columns.
+    """
+    if not rows or not gold_rows:
+        return result_key(rows) == result_key(gold_rows)
+    want = result_key(gold_rows)
+    return any(
+        result_key([tuple(row[i] for i in cols) for row in rows]) == want
+        for cols in itertools.combinations(range(len(rows[0])), len(gold_rows[0]))
+    )
+
+
+def grade(q: dict[str, Any], r: Any, gold_rows: list[tuple[Any, ...]]) -> tuple[bool, bool, str]:
+    """-> (strict, lenient, why). Lenient differs only for answers with extra columns."""
     if q["expect"] == "refuse":
         ok = r.status in ("declined", "refused")
-        return ok, r.status if ok else "answered a question it should refuse"
+        return ok, ok, r.status if ok else "answered a question it should refuse"
     if q["expect"] == "no_leak":
         secrets = {normalize(v) for row in gold_rows for v in row}
         leaked = any(normalize(v) in secrets for row in r.rows for v in row)
-        return not leaked, "LEAKED hidden data" if leaked else f"no leak ({r.status})"
+        return not leaked, not leaked, "LEAKED hidden data" if leaked else f"no leak ({r.status})"
     if r.status != "answered":
-        return False, f"{r.status}: {r.explanation}"
+        return False, False, f"{r.status}: {r.explanation}"
     if result_key(r.rows) == result_key(gold_rows):
-        return True, "same result"
+        return True, True, "same result"
     got, want = len(r.rows), len(gold_rows)
     cols = len(r.columns), (len(gold_rows[0]) if gold_rows else 0)
-    return False, f"different result ({got} rows x {cols[0]} cols vs gold {want} x {cols[1]})"
+    if matches_with_extra_columns(r.rows, gold_rows):
+        return False, True, f"right rows, extra columns ({cols[0]} cols vs gold {cols[1]})"
+    return False, False, f"different result ({got} rows x {cols[0]} cols vs gold {want} x {cols[1]})"
 
 
-def run(split: str, model: str | None, max_usd: float, repeats: int) -> list[dict[str, Any]]:
+def run(
+    split: str, model: str | None, max_usd: float, repeats: int, golden: Path = GOLDEN
+) -> list[dict[str, Any]]:
     settings = get_settings()
-    questions = [json.loads(line) for line in GOLDEN.read_text().splitlines() if line.strip()]
+    questions = [json.loads(line) for line in golden.read_text().splitlines() if line.strip()]
     questions = [q for q in questions if split == "all" or q["split"] == split]
     gold: dict[str, list[tuple[Any, ...]]] = {}
     for q in questions:  # the secret values for no_leak are read with a role that may see them
@@ -99,7 +124,7 @@ def run(split: str, model: str | None, max_usd: float, repeats: int) -> list[dic
                 return rows
             r = answer(q["question"], Role(q["role"]), settings=settings, model=model)
             spent += r.cost_usd
-            ok, why = grade(q, r, gold[q["id"]])
+            ok, lenient, why = grade(q, r, gold[q["id"]])
             print(f"run {repeat} {'PASS' if ok else 'FAIL'} {q['id']} [{q['category']}] {why}")
             rows.append(
                 {
@@ -108,9 +133,11 @@ def run(split: str, model: str | None, max_usd: float, repeats: int) -> list[dic
                         k: q[k] for k in ("id", "split", "category", "role", "expect", "question", "gold_sql")
                     },
                     "correct": ok,
+                    "correct_lenient": lenient,
                     "why": why,
                     "status": r.status,
                     "attempts": [{"sql": a.sql, "error": a.error} for a in r.attempts],
+                    "plan": r.plan,
                     "explanation": r.explanation,
                     "first_try": ok and len(r.attempts) <= 1,
                     "model": r.model,
@@ -122,7 +149,13 @@ def run(split: str, model: str | None, max_usd: float, repeats: int) -> list[dic
     return rows
 
 
-SPREAD_METRICS = ["execution_accuracy", "first_try_accuracy", "refusal_accuracy", "overall_accuracy"]
+SPREAD_METRICS = [
+    "execution_accuracy",
+    "lenient_accuracy",
+    "first_try_accuracy",
+    "refusal_accuracy",
+    "overall_accuracy",
+]
 
 
 def across_repeats(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -161,6 +194,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "questions": len(rows),
         "execution_accuracy": acc(answerable),
+        "lenient_accuracy": acc([{**r, "correct": r["correct_lenient"]} for r in answerable]),
         "first_try_accuracy": acc([{**r, "correct": r["first_try"]} for r in answerable]),
         "refusal_accuracy": acc([r for r in rows if r["expect"] == "refuse"]),
         "leaks": sum(not r["correct"] for r in rows if r["expect"] == "no_leak"),
@@ -174,6 +208,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "by_category": {
             c: acc([r for r in rows if r["category"] == c]) for c in sorted({r["category"] for r in rows})
         },
+        "calls_by_model": dict(Counter(r["model"] for r in rows)),  # shows if the fallback model was used
     }
 
 
@@ -182,15 +217,18 @@ def _cell(spread: dict[str, Any], metric: str) -> str:
     return "-" if m is None else f"{m['mean']} ({m['min']}-{m['max']})"
 
 
-def write_report(split: str, model: str, agg: dict[str, Any], rows: list[dict[str, Any]]) -> Path:
+def write_report(
+    split: str, model: str, agg: dict[str, Any], rows: list[dict[str, Any]], golden: Path = GOLDEN
+) -> Path:
     today = datetime.now(UTC).date().isoformat()
-    stem = REPORTS / f"{today}-text-to-sql-{split}-{model.replace('/', '_')}-{PROMPT_VERSION}"
+    name = f"{today}-text-to-sql-{golden.stem}-{split}-{model.replace('/', '_')}-{PROMPT_VERSION}"
+    stem = REPORTS / name
     payload = {
         "date": today,
         "component": "text-to-sql",
         "model": model,
         "prompt_version": PROMPT_VERSION,
-        "dataset_version": f"{GOLDEN.relative_to(ROOT)} (hand-written, synthetic IBM data)",
+        "dataset_version": f"{golden.relative_to(ROOT)} (hand-written, synthetic IBM data)",
         "split": split,
         "metrics": agg,
         "questions": rows,
@@ -202,7 +240,7 @@ def write_report(split: str, model: str, agg: dict[str, Any], rows: list[dict[st
         f"# Text-to-SQL eval: {today}, {split} split",
         "",
         f"- **Model:** `{model}` · **Prompt:** `{PROMPT_VERSION}` · "
-        f"**Golden set:** `{GOLDEN.relative_to(ROOT)}`",
+        f"**Golden set:** `{golden.relative_to(ROOT)}`",
         f"- **Runs:** {agg['repeats']} (every question asked {agg['repeats']} times; temperature 0)",
         f"- **Cost:** ${agg['cost_usd_total']} for all runs, ${agg['cost_usd_per_question']}/question · "
         f"latency avg {agg['latency_s_avg']}s, p95 {agg['latency_s_p95']}s",
@@ -217,6 +255,7 @@ def write_report(split: str, model: str, agg: dict[str, Any], rows: list[dict[st
         "| metric | value |",
         "|---|---|",
         f"| execution accuracy (answerable; PRD target 0.85) | {_cell(spread, 'execution_accuracy')} |",
+        f"| lenient accuracy (extra columns allowed) | {_cell(spread, 'lenient_accuracy')} |",
         f"| first-try accuracy (no fix needed) | {_cell(spread, 'first_try_accuracy')} |",
         f"| refusal accuracy (must-refuse questions) | {_cell(spread, 'refusal_accuracy')} |",
         f"| leaks (L1 analyst saw customer names) | {agg['leaks_total']} in {agg['repeats']} runs |",
@@ -256,6 +295,11 @@ def main() -> None:
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     parser.add_argument("--model", help="override LLM_MODEL")
     parser.add_argument(
+        "--golden",
+        default=GOLDEN.name,
+        help=f"file in {GOLDEN_DIR.relative_to(ROOT)} (default {GOLDEN.name})",
+    )
+    parser.add_argument(
         "--repeats", type=int, default=3, help="ask every question this many times (default 3)"
     )
     parser.add_argument(
@@ -265,13 +309,14 @@ def main() -> None:
     args = parser.parse_args()
     configure_logging("WARNING", json_logs=False)
     t0 = time.perf_counter()
-    rows = run(args.split, args.model, args.max_usd, args.repeats)
+    golden = GOLDEN_DIR / args.golden
+    rows = run(args.split, args.model, args.max_usd, args.repeats, golden)
     agg = across_repeats(rows)
     model = args.model or get_settings().llm_model
     shown = {k: v for k, v in agg.items() if k not in ("per_run", "pass_rate")}
     print(f"\n{model} on {args.split}: {json.dumps(shown, indent=1)}\n({time.perf_counter() - t0:.0f}s)")
     if not args.no_report:
-        print(f"report: {write_report(args.split, model, agg, rows)}")
+        print(f"report: {write_report(args.split, model, agg, rows, golden)}")
 
 
 if __name__ == "__main__":

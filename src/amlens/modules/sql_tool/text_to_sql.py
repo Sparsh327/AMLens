@@ -1,6 +1,6 @@
 """Text-to-SQL: an analyst's question -> SQL (LLM) -> guard -> warehouse -> rows.
 
-    question --LLM--> {answerable, sql, explanation}
+    question --LLM--> {plan, answerable, sql, explanation}
                           |
                  answerable = false  --> "declined" (the model said no)
                           |
@@ -33,8 +33,17 @@ log = get_logger(__name__)
 
 
 class SqlDraft(BaseModel):
-    """What the LLM must return (Instructor validates it, and re-asks if it doesn't match)."""
+    """What the LLM must return (Instructor validates it, and re-asks if it doesn't match).
 
+    Field ORDER matters: a model writes its answer left to right, so `plan` comes first. It thinks
+    about tables, joins and grouping BEFORE it decides `answerable` and before it writes the SQL
+    (a short, structured chain of thought).
+    """
+
+    plan: str = Field(
+        description="first, one or two short lines: the tables, joins, filters and grouping that answer "
+        "the question, or the data that is missing"
+    )
     answerable: bool = Field(description="false if a read-only query on the listed tables can't answer it")
     sql: str = Field(default="", description="one T-SQL SELECT for SQL Server; empty if not answerable")
     explanation: str = Field(description="one plain sentence: what the query does, or why it can't")
@@ -52,6 +61,7 @@ class TextToSqlResult:
     role: Role
     status: Literal["answered", "declined", "refused"]
     explanation: str
+    plan: str = ""  # the model's plan (last attempt)
     sql: str | None = None  # the guarded SQL that ran
     columns: tuple[str, ...] = ()
     rows: list[tuple[Any, ...]] = field(default_factory=list)
@@ -87,7 +97,7 @@ def answer(
         result.output_tokens += reply.output_tokens
         result.cost_usd += reply.cost_usd or 0.0
         result.seconds += reply.seconds
-        result.explanation = draft.explanation
+        result.explanation, result.plan = draft.explanation, draft.plan
         if not draft.answerable or not draft.sql.strip():
             result.status = "declined"
             break
