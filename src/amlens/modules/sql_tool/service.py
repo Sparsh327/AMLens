@@ -10,7 +10,7 @@ from typing import Any
 import pyodbc
 
 from amlens.core.config import Settings
-from amlens.core.exceptions import SqlExecutionError
+from amlens.core.exceptions import DatabaseUnavailableError, SqlExecutionError
 from amlens.core.logging import get_logger
 from amlens.core.security import Role
 from amlens.modules.monitoring.warehouse import reader_connection
@@ -38,7 +38,11 @@ def run_query(settings: Settings, sql: str, role: Role, policy: SqlPolicy | None
     policy = policy or SqlPolicy()
     query = check(sql, role, policy)
     t0 = time.perf_counter()
-    conn = reader_connection(settings)  # SELECT on schema `bank` only (ADR 0001)
+    try:
+        conn = reader_connection(settings)  # SELECT on schema `bank` only (ADR 0001)
+    except pyodbc.Error as e:
+        # Not the query's fault, so NOT a SqlExecutionError: it must never go back to the LLM to "fix"
+        raise DatabaseUnavailableError(f"the warehouse could not be reached: {e}") from e
     conn.timeout = policy.timeout_s  # per-query timeout, enforced by the driver
     try:
         cur = conn.cursor()

@@ -37,17 +37,21 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from amlens.core.config import get_settings
+from amlens.core.config import Settings, get_settings
+from amlens.core.exceptions import DatabaseUnavailableError, LLMError
 from amlens.core.logging import configure_logging
 from amlens.core.security import Role
 from amlens.modules.sql_tool import service
 from amlens.modules.sql_tool.prompt import PROMPT_VERSION
-from amlens.modules.sql_tool.text_to_sql import answer
+from amlens.modules.sql_tool.text_to_sql import TextToSqlResult, answer
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN_DIR = ROOT / "data" / "golden" / "text_to_sql"
 GOLDEN = GOLDEN_DIR / "questions_v2.jsonl"
 REPORTS = ROOT / "evals" / "reports"
+PROGRESS = ROOT / "evals" / ".progress"  # unfinished runs (gitignored); see progress_file()
+DB_RETRIES = 2
+DB_PAUSE_S = 30
 
 
 def normalize(value: Any) -> str:
@@ -105,8 +109,32 @@ def grade(q: dict[str, Any], r: Any, gold_rows: list[tuple[Any, ...]]) -> tuple[
     return False, False, f"different result ({got} rows x {cols[0]} cols vs gold {want} x {cols[1]})"
 
 
+def progress_file(golden: Path, split: str, model: str, repeats: int) -> Path:
+    """Where a run saves each graded answer as it goes (one JSON line each), so a crash loses nothing."""
+    name = f"{golden.stem}-{split}-{model.replace('/', '_')}-{PROMPT_VERSION}-r{repeats}.jsonl"
+    return PROGRESS / name
+
+
+def answer_with_retries(q: dict[str, Any], settings: Settings, model: str | None) -> TextToSqlResult:
+    """A database blip (login timeout) is retried after a pause; anything else stops the run."""
+    for attempt in range(DB_RETRIES + 1):
+        try:
+            return answer(q["question"], Role(q["role"]), settings=settings, model=model)
+        except DatabaseUnavailableError as e:
+            if attempt == DB_RETRIES:
+                raise
+            print(f"  {q['id']}: {e}; retrying in {DB_PAUSE_S}s")
+            time.sleep(DB_PAUSE_S)
+    raise AssertionError("unreachable")
+
+
 def run(
-    split: str, model: str | None, max_usd: float, repeats: int, golden: Path = GOLDEN
+    split: str,
+    model: str | None,
+    max_usd: float,
+    repeats: int,
+    golden: Path = GOLDEN,
+    resume: bool = False,
 ) -> list[dict[str, Any]]:
     settings = get_settings()
     questions = [json.loads(line) for line in golden.read_text().splitlines() if line.strip()]
@@ -115,14 +143,26 @@ def run(
     for q in questions:  # the secret values for no_leak are read with a role that may see them
         gold_role = Role.INVESTIGATOR if q["expect"] == "no_leak" else Role(q["role"])
         gold[q["id"]] = service.run_query(settings, q["gold_sql"], gold_role).rows if q["gold_sql"] else []
+
+    progress = progress_file(golden, split, model or settings.llm_model, repeats)
     rows: list[dict[str, Any]] = []
-    spent = 0.0
+    if resume and progress.exists():
+        rows = [json.loads(line) for line in progress.read_text().splitlines() if line.strip()]
+        print(f"resuming: {len(rows)} answers already saved in {progress}")
+    else:
+        progress.parent.mkdir(parents=True, exist_ok=True)
+        progress.unlink(missing_ok=True)  # a fresh run starts from nothing
+    done = {(r["repeat"], r["id"]) for r in rows}
+    spent = sum(r["cost_usd"] for r in rows)
+
     for repeat in range(1, repeats + 1):
         for q in questions:
+            if (repeat, q["id"]) in done:
+                continue
             if spent > max_usd:
-                print(f"budget of ${max_usd} reached: stopping")
+                print(f"budget of ${max_usd} reached: stopping (rerun with --resume to continue)")
                 return rows
-            r = answer(q["question"], Role(q["role"]), settings=settings, model=model)
+            r = answer_with_retries(q, settings, model)
             spent += r.cost_usd
             ok, lenient, why = grade(q, r, gold[q["id"]])
             print(f"run {repeat} {'PASS' if ok else 'FAIL'} {q['id']} [{q['category']}] {why}")
@@ -146,6 +186,9 @@ def run(
                     "rows_returned": len(r.rows),
                 }
             )
+            with progress.open("a") as f:
+                f.write(json.dumps(rows[-1], default=str) + "\n")
+    progress.unlink(missing_ok=True)  # complete: the report holds everything now
     return rows
 
 
@@ -306,11 +349,17 @@ def main() -> None:
         "--max-usd", type=float, default=0.50, help="stop if the run costs more (default $0.50)"
     )
     parser.add_argument("--no-report", action="store_true")
+    parser.add_argument(
+        "--resume", action="store_true", help="continue a run that stopped, from its saved answers"
+    )
     args = parser.parse_args()
     configure_logging("WARNING", json_logs=False)
     t0 = time.perf_counter()
     golden = GOLDEN_DIR / args.golden
-    rows = run(args.split, args.model, args.max_usd, args.repeats, golden)
+    try:
+        rows = run(args.split, args.model, args.max_usd, args.repeats, golden, args.resume)
+    except (DatabaseUnavailableError, LLMError) as e:
+        sys.exit(f"\nstopped: {e}\nThe answers so far are saved: rerun the same command with --resume.")
     agg = across_repeats(rows)
     model = args.model or get_settings().llm_model
     shown = {k: v for k, v in agg.items() if k not in ("per_run", "pass_rate")}

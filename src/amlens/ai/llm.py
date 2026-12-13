@@ -44,6 +44,10 @@ _FALL_BACK_ON = (
     llm_errors.ServiceUnavailableError,
     llm_errors.InternalServerError,
 )
+# ...but a blip (a dropped connection, one 5xx) usually passes in seconds: retry the SAME model
+# first, waiting 2 s then 4 s (exponential backoff), and only then move on to the fallback model.
+TRANSIENT_RETRIES = 2
+BACKOFF_S = 2.0
 
 
 @dataclass(frozen=True)
@@ -77,12 +81,16 @@ def complete[M: BaseModel](
     settings = settings or get_settings()
     chain = [model] if model else [settings.llm_model, settings.llm_fallback_model]
     last_error: Exception | None = None
+    args = (messages, response_model, settings, max_retries, temperature, mock_response)
     for name in [m for m in chain if m]:
-        try:
-            return _call(name, messages, response_model, settings, max_retries, temperature, mock_response)
-        except _FALL_BACK_ON as e:
-            last_error = e
-            log.warning("llm_unavailable", model=name, error=type(e).__name__)
+        for attempt in range(TRANSIENT_RETRIES + 1):
+            try:
+                return _call(name, *args)
+            except _FALL_BACK_ON as e:
+                last_error = e
+                log.warning("llm_unavailable", model=name, attempt=attempt + 1, error=type(e).__name__)
+                if attempt < TRANSIENT_RETRIES:
+                    time.sleep(BACKOFF_S * 2**attempt)
     raise LLMError(f"no model could answer ({', '.join(m for m in chain if m)}): {last_error}")
 
 

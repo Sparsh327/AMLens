@@ -1,6 +1,7 @@
 """The model-agnostic LLM layer, tested with LiteLLM's mock responses: no API key, no cost."""
 
 import pytest
+from litellm import exceptions as llm_errors
 from pydantic import BaseModel, SecretStr
 
 from amlens.ai import llm
@@ -64,6 +65,41 @@ def test_missing_key_names_the_env_variable() -> None:
             model="anthropic/claude-opus-5-5",
             mock_response="{}",
         )
+
+
+def _blip() -> Exception:
+    return llm_errors.APIConnectionError("Connection error", "openai", "openai/gpt-5-nano")
+
+
+def test_a_blip_is_retried_on_the_same_model_then_the_fallback_answers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+    waits: list[float] = []
+
+    def call(model: str, *_: object) -> str:
+        calls.append(model)
+        if model == "openai/gpt-5-nano":
+            raise _blip()  # the first model stays down
+        return "answer"
+
+    monkeypatch.setattr(llm, "_call", call)
+    monkeypatch.setattr(llm.time, "sleep", waits.append)
+    settings = _settings(llm_fallback_model="openai/gpt-4o-mini")
+
+    assert llm.complete([{"role": "user", "content": "q"}], Answer, settings=settings) == "answer"
+    assert calls == ["openai/gpt-5-nano"] * 3 + ["openai/gpt-4o-mini"]  # 1 try + 2 retries, then fallback
+    assert waits == [2.0, 4.0]  # exponential backoff
+
+
+def test_a_long_outage_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
+    def down(*_: object) -> str:
+        raise _blip()
+
+    monkeypatch.setattr(llm, "_call", down)
+    monkeypatch.setattr(llm.time, "sleep", lambda _s: None)
+    with pytest.raises(LLMError, match="no model could answer"):
+        llm.complete([{"role": "user", "content": "q"}], Answer, settings=_settings())
 
 
 def test_unknown_provider_is_refused() -> None:

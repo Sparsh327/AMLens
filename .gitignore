@@ -7,6 +7,9 @@
 data/raw/
 data/generated/
 
+# Unfinished eval runs (evals/text_to_sql_eval.py --resume)
+evals/.progress/
+
 # MLflow
 mlruns/
 mlartifacts/

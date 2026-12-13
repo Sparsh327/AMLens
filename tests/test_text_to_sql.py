@@ -2,12 +2,13 @@
 
 from typing import Any
 
+import pyodbc
 import pytest
 from pydantic import SecretStr
 
 from amlens.ai import llm
 from amlens.core.config import Settings
-from amlens.core.exceptions import SqlGuardError
+from amlens.core.exceptions import DatabaseUnavailableError, SqlGuardError
 from amlens.core.security import Role
 from amlens.modules.sql_tool import service, text_to_sql
 from amlens.modules.sql_tool.guard import GuardedQuery
@@ -95,6 +96,19 @@ def test_gives_up_after_max_attempts(monkeypatch: pytest.MonkeyPatch, fake_db: l
     assert r.status == "refused"
     assert len(r.attempts) == 3
     assert r.rows == []
+
+
+def test_a_database_outage_is_not_sent_to_the_llm_to_fix(monkeypatch: pytest.MonkeyPatch) -> None:
+    def login_timeout(_settings: Settings) -> None:
+        raise pyodbc.OperationalError("HYT00", "[HYT00] Login timeout expired")
+
+    monkeypatch.setattr(service, "reader_connection", login_timeout)
+    fake = FakeLLM([_draft(sql="SELECT COUNT(*) FROM bank.banks")])
+    monkeypatch.setattr(llm, "complete", fake)
+
+    with pytest.raises(DatabaseUnavailableError, match="could not be reached"):
+        text_to_sql.answer("How many banks?", Role.ANALYST, settings=_settings())
+    assert len(fake.sent) == 1  # no "That query failed, fix it" round: the SQL was fine
 
 
 def test_declined_questions_never_reach_the_warehouse(
