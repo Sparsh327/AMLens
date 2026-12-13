@@ -1,6 +1,25 @@
 # Error analysis: text-to-SQL
 
 This is a log of real failures: the example, the cause, the fix (or why it isn't fixed yet). Newest first.
+
+## Round 2: questions_v2 (52 dev / 31 test), prompts v3-v5 (2026-12-09 to 2026-12-11)
+Model `openai/gpt-4o-mini`, temperature 0, 3 runs each. Dev 0.837 (prompt v2) -> 0.969 (v5); test, run once with v5: **0.92**. Decisions: ADR 0008.
+
+**Patterns 3-5 from round 1 are fixed on dev:**
+- **#3 extra columns:** a worked example of sorting by a count without returning it (v3).
+- **#5 joins declined:** the join keys are written out (v3), and the answer starts with a plan (v5).
+- **#4 counting groups:** a worked subquery example (v3).
+
+| # | Failure | Example / evidence | Cause | Fix / status |
+|---|---|---|---|---|
+| 11 | **Payer vs receiver column** | Test t14 *"How many payments were paid in the currency with ISO code CHF?"*: 3/3 wrong. The SQL filtered `receiving_currency` instead of `payment_currency` | "Paid in" maps to the payer's side; the plan picked the wrong one of two similar columns | **Not fixed: test failure** (fixing it would tune on the test). Candidate for prompt v6 on dev: say which column "paid in" / "received in" means |
+| 10 | **Our own prompt wording made it decline** | Test t08 *"How many transactions happened after 10 September 2022?"*: declined 3/3, "there are no transactions after 10 September" | The table note says the data is *"almost all on 1-10 September"*, and the model read "almost all" as "all" | **Not fixed: test failure.** Lesson: every sentence in a prompt is an instruction, even a description. Candidate for v6: give the real date range without "almost" |
+| 9 | **"Other" ignored** | Dev q32 *"...paid 20 or more different OTHER accounts"*: 23 instead of 22 in every run (v5). One account paid itself, and that made its 20 | `is_self_transfer` is in the table note, but the model doesn't connect "other" to it | **Left open on purpose:** a rule for one word in one question is overfitting. Revisit if more "other / not counting itself" questions fail |
+| 8 | **Worked example over-applied** | Dev q24 *"How many payments did all accounts of entity X send in total?"*: right with v3, always wrong with v4 (counted distinct accounts, not payments). With v5 it's flaky: `(a, b) IN (...)`, not valid T-SQL, is fixed by the retry in some runs | v4 added "count different accounts like this: ...", and the model copied it where it didn't fit | Partly fixed by plan-first (v5). Lesson: examples are the strongest part of a prompt, and they leak into nearby questions |
+| 7 | **A negative instruction primed the mistake** | Dev q30 broke 3/3 with v3 (was right with v2). v3 said *"T-SQL has no COUNT(DISTINCT a, b)"*, and the model then WROTE `COUNT(DISTINCT a, b)`, got a SQL error and gave up | Naming the wrong pattern puts it in the model's context, so it gets copied | **Fixed in v4:** show only the correct pattern; rule 7 says a failed query is never a reason to decline |
+| 6 | **Evals crashed and lost everything** | 2026-12-09: gpt-4.1-mini hit an MS SQL login timeout at answer 115/156; gpt-5-nano and gpt-5-mini hit OpenAI "Connection error". Results were only written at the end | No retry for blips; a DB connection error escaped untyped | **Fixed:** retry with backoff in `ai/llm.py`, `DatabaseUnavailableError` (never sent to the LLM to "fix"), every answer saved as it's graded, `--resume` |
+
+## Round 1: questions_v1 (20 dev / 20 test), prompt v2 (2026-12-09)
 Golden set: `data/golden/text_to_sql/questions_v1.jsonl` (20 dev / 20 test). Model `openai/gpt-4o-mini`, prompt `text-to-sql-v2`, temperature 0, 3 runs each.
 
 **Rule:** test failures are written down here, but prompt changes are made and checked on **dev** only. Seeing the test failures "uses up" questions_v1's test split: the next honest test number needs a fresh test set (questions_v2).

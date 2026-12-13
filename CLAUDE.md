@@ -126,7 +126,7 @@ uv run alembic upgrade head
 uv run python evals/ci_gate.py    # CI eval gate on data/golden/ci_sample (--measure to print only)
 ./scripts/odbc.sh uv run python scripts/run_sql.py --role analyst "SELECT TOP 5 * FROM bank.entities"   # try the SQL guard
 ./scripts/odbc.sh uv run python scripts/ask.py "How many banks are in the data?"   # text-to-SQL (LLM_MODEL in .env)
-./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --split dev   # 3 runs, report -> evals/reports/ (~1 cent)
+./scripts/odbc.sh uv run python evals/text_to_sql_eval.py --split dev   # 3 runs, report -> evals/reports/ (~1 cent); --resume after a crash
 ./scripts/dev.sh                  # API with auto-reload (uvicorn via odbc.sh)
 uv run streamlit run ui/app.py
 uv run pytest
@@ -154,6 +154,9 @@ uv run mypy src
 - [x] Model-agnostic LLM layer: `ai/llm.py` (LiteLLM + Instructor, JSON mode, fallback, cost per call); model = `LLM_MODEL` in .env (now openai/gpt-4o-mini)
 - [x] LLM writes SQL: role-scoped prompt (`sql_tool/prompt.py`, text-to-sql-v2), self-correction from guard/DB errors, `scripts/ask.py` (ADR 0007)
 - [x] Text-to-SQL eval: 40 golden questions (`data/golden/text_to_sql/`), 3 runs at temperature 0. Test 0.833 (0.81-0.88), below the 0.85 target; refusals 100%, 0 leaks (`evals/error_analysis/text_to_sql.md`)
-- [ ] Fix the 3 failure patterns ON DEV (joins declined, counting groups, extra columns), compare models on cost vs accuracy, then a fresh test set (questions_v2)
+- [x] Fix the 3 failure patterns on dev: golden set questions_v2 (52 dev / 31 test, test committed before any prompt change), prompt v3-v5, dev 0.837 -> 0.969. Eval is crash-safe (saves every answer, `--resume`)
+- [ ] Model comparison, DEFERRED (2026-12-11, Sparsh: keep gpt-4o-mini for now). gpt-5-nano partial dev run (82/156 answers, saved in `evals/.progress/`): 73/73 answerable right (q32 too), but 1 refusal missed (q52), $0.00072/question (3.7x gpt-4o-mini) and 8 s vs 2 s. Continue with the same command + `--model openai/gpt-5-nano --resume`; then gpt-4.1-mini, gpt-5-mini. A model change after the test run needs a fresh test set (v3)
+- [x] Run the questions_v2 test split ONCE (gpt-4o-mini, prompt v5): **test 0.92** (dev 0.969), refusals 100%, 0 leaks, $0.000184/question. Failures t08, t14 logged, not tuned on (ADR 0008, `evals/error_analysis/text_to_sql.md` round 2)
+- [ ] Next (PRD F5): money-flow graph tool, networkx from scratch first, then Neo4j + guarded text-to-Cypher
 
 Update this checklist as work completes.
